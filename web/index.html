@@ -1,1 +1,43 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>M5 Remote Shutter</title><script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script><style>body{font:16px system-ui;background:#151515;color:#eee;max-width:620px;margin:60px auto;padding:20px}h1{font-size:32px}p{line-height:1.6}a{color:#ddd}</style><h1>M5 Remote Shutter</h1><p>v0.1.0 · M5StickC Plus2 · Canon RC-6 experimental remote</p><p>Connect your Plus2 using a USB data cable and open this page in desktop Chrome or Edge. Installation replaces existing firmware.</p><esp-web-install-button manifest="manifest.json"></esp-web-install-button><p>Enable remote/self-timer drive mode on your camera. Aim at the front IR receiver. A: instant shutter. B: two-second delay.</p><p>Hardware testing pending. The trigger counter does not confirm a photo was taken.</p><a href="https://github.com/alfonsogordon/M5-Remote-Shutter">Source code</a></html>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>M5 Remote Shutter</title><style>body{font:16px system-ui;background:#151515;color:#eee;max-width:680px;margin:40px auto;padding:20px}button,select{font:inherit;padding:12px;margin:6px 0}pre{background:#080808;padding:16px;white-space:pre-wrap;height:260px;overflow:auto}a{color:#9bd4ff}progress{width:100%}</style><h1>M5 Remote Shutter</h1><p>Firmware v0.1.0 · Diagnostic installer v2 · M5StickC Plus2</p><p>Installation replaces existing firmware. Close any other serial tools.</p><label>Bootloader mode <select id="mode"><option value="auto">Automatic (standard + slow reset)</option><option value="manual">Manual (no reset)</option></select></label><br><button id="test" disabled>Test connection</button> <button id="install" disabled>Install firmware</button><progress id="progress" max="100" value="0"></progress><pre id="log">Loading flasher...</pre><button id="copy">Copy log</button> <a href="firmware.bin" download>Download firmware</a><p>For conventional esptool flashing, write the merged binary at address 0x0. Manual mode requires the ESP32 to already be in download mode.</p><script type="module">
+const $=id=>document.getElementById(id), log=s=>{$("log").textContent+=s;$("log").scrollTop=$("log").scrollHeight};
+$("copy").onclick=()=>navigator.clipboard.writeText($("log").textContent);
+try {
+const {ESPLoader,Transport,ClassicReset}=await import("https://esm.sh/esptool-js@0.5.4");
+if(!navigator.serial) throw Error("Web Serial unavailable. Use desktop Chrome or Edge.");
+$("log").textContent="Ready. Test connection first.\n";
+async function run(install){
+ $("test").disabled=$("install").disabled=true;$("progress").value=0;
+ let transport,loader,port;
+ try{
+ port=await navigator.serial.requestPort();
+ const info=port.getInfo(); log("USB: "+JSON.stringify(info)+"\n");
+ const modes=$("mode").value==="manual"?[null]:[100,500,1200];
+ let chip;
+ for(const timing of modes){
+  try{
+   log("Connecting at 115200; reset delay: "+(timing===null?"none":timing+" ms")+"\n");
+   transport=new Transport(port,false);
+   const options={transport,baudrate:115200,terminal:{clean(){},writeLine(s){log(s+"\n")},write(s){log(s)}},debugLogging:false};
+   if(timing!==null)options.resetConstructors={classicReset:(t,d)=>new ClassicReset(t,timing)};
+   loader=new ESPLoader(options);
+   chip=await loader.main(timing===null?"no_reset":"default_reset");
+   break;
+  }catch(e){log("\nConnection failed: "+e.message+"\n");try{await transport.disconnect()}catch{} transport=null;loader=null;}
+ }
+ if(!chip)throw Error("No bootloader response after all attempts.");
+ log("\nConnected: "+chip+"\n");
+ if(!/^ESP32(?:[- (]|$)/i.test(chip)||/^ESP32-[CSH]/i.test(chip))throw Error("Unexpected chip. Only classic ESP32 is supported.");
+ if(install){
+ const response=await fetch("firmware.bin",{cache:"no-store"});if(!response.ok)throw Error("Firmware download failed: "+response.status);
+ const bytes=new Uint8Array(await response.arrayBuffer());if(bytes.length<65536||bytes[4096]!==0xe9)throw Error("Invalid merged ESP32 image.");
+ let data="";for(let i=0;i<bytes.length;i+=8192)data+=String.fromCharCode(...bytes.subarray(i,i+8192));
+ log("Writing "+bytes.length+" bytes at 0x0\n");
+ await loader.writeFlash({fileArray:[{data,address:0}],flashSize:"keep",flashMode:"keep",flashFreq:"keep",eraseAll:false,compress:true,reportProgress:(i,w,t)=>{$("progress").value=100*w/t}});
+ log("\nWrite completed. Resetting device.\n");
+ await loader.after("hard_reset");
+ }else{log("Connection test passed; no firmware written.\n");await loader.after("hard_reset");}
+ }catch(e){log("\nERROR: "+e.message+"\n");}finally{if(transport)try{await transport.disconnect()}catch(e){log("Disconnect: "+e.message+"\n")} $("test").disabled=$("install").disabled=false;}
+}
+$("test").onclick=()=>run(false);$("install").onclick=()=>run(true);$("test").disabled=$("install").disabled=false;
+}catch(e){log("\nUnable to load flasher: "+e.message+"\n");}
+</script></html>
