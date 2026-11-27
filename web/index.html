@@ -1,8 +1,8 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>M5 Remote Shutter</title><style>body{font:16px system-ui;background:#151515;color:#eee;max-width:680px;margin:40px auto;padding:20px}button,select{font:inherit;padding:12px;margin:6px 0}pre{background:#080808;padding:16px;white-space:pre-wrap;height:260px;overflow:auto}a{color:#9bd4ff}progress{width:100%}</style><h1>M5 Remote Shutter</h1><p>Firmware v0.1.0 · Diagnostic installer v2 · M5StickC Plus2</p><p>Installation replaces existing firmware. Close any other serial tools.</p><label>Bootloader mode <select id="mode"><option value="auto">Automatic (standard + slow reset)</option><option value="manual">Manual (no reset)</option></select></label><br><button id="test" disabled>Test connection</button> <button id="install" disabled>Install firmware</button><progress id="progress" max="100" value="0"></progress><pre id="log">Loading flasher...</pre><button id="copy">Copy log</button> <a href="firmware.bin" download>Download firmware</a><p>For conventional esptool flashing, write the merged binary at address 0x0. Manual mode requires the ESP32 to already be in download mode.</p><script type="module">
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>M5 Remote Shutter</title><style>body{font:16px system-ui;background:#151515;color:#eee;max-width:680px;margin:40px auto;padding:20px}button,select{font:inherit;padding:12px;margin:6px 0}pre{background:#080808;padding:16px;white-space:pre-wrap;height:260px;overflow:auto}a{color:#9bd4ff}progress{width:100%}</style><h1>M5 Remote Shutter</h1><p>Firmware v0.1.0 · Diagnostic installer v3 · M5StickC Plus2</p><p>Installation replaces existing firmware. Close any other serial tools.</p><label>Bootloader mode <select id="mode"><option value="auto">Automatic (standard + slow reset)</option><option value="manual">Manual (no reset)</option></select></label><br><button id="test" disabled>Test connection</button> <button id="install" disabled>Install firmware</button><progress id="progress" max="100" value="0"></progress><pre id="log">Loading flasher...</pre><button id="copy">Copy log</button> <a href="firmware.bin" download>Download firmware</a><p>For conventional esptool flashing, write the merged binary at address 0x0. Manual mode requires the ESP32 to already be in download mode.</p><script type="module">
 const $=id=>document.getElementById(id), log=s=>{$("log").textContent+=s;$("log").scrollTop=$("log").scrollHeight};
 $("copy").onclick=()=>navigator.clipboard.writeText($("log").textContent);
 try {
-const {ESPLoader,Transport,ClassicReset}=await import("https://esm.sh/esptool-js@0.5.4");
+const {ESPLoader,Transport,ClassicReset}=await import("https://unpkg.com/esptool-js@0.5.4/bundle.js");
 if(!navigator.serial) throw Error("Web Serial unavailable. Use desktop Chrome or Edge.");
 $("log").textContent="Ready. Test connection first.\n";
 async function run(install){
@@ -24,7 +24,7 @@ async function run(install){
    break;
   }catch(e){log("\nConnection failed: "+e.message+"\n");try{await transport.disconnect()}catch{} transport=null;loader=null;}
  }
- if(!chip)throw Error("No bootloader response after all attempts.");
+ if(!chip)throw Error("Loader initialization failed after all attempts; see errors above.");
  log("\nConnected: "+chip+"\n");
  if(!/^ESP32(?:[- (]|$)/i.test(chip)||/^ESP32-[CSH]/i.test(chip))throw Error("Unexpected chip. Only classic ESP32 is supported.");
  if(install){
