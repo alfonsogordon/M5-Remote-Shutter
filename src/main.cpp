@@ -7,13 +7,13 @@ bool irReady=false;
 void screen(const char* status) {
  M5.Display.fillScreen(TFT_BLACK);
  M5.Display.setTextColor(TFT_WHITE);
- M5.Display.setTextSize(2);
- M5.Display.setCursor(8,8); M5.Display.println("M5 Remote Shutter");
- M5.Display.setCursor(8,35); M5.Display.printf("Battery: %d%%", M5.Power.getBatteryLevel());
- M5.Display.setCursor(8,60); M5.Display.printf("Triggers: %lu",(unsigned long)shots);
- M5.Display.setCursor(8,85); M5.Display.println(status);
- M5.Display.setTextSize(1);
- M5.Display.setCursor(8,115); M5.Display.print("A: Instant   B: 2 sec delay");
+ M5.Display.setTextDatum(middle_center);
+ M5.Display.setTextSize(3);
+ M5.Display.drawString(irReady?"CLICKS":"IR ERROR",120,16);
+ M5.Display.setTextSize(shots<1000000?6:4);
+ M5.Display.drawString(String(shots),120,68);
+ M5.Display.setTextSize(3);
+ M5.Display.drawString(String(M5.Power.getBatteryLevel())+"%",120,118);
 }
 void shoot(bool delayed) {
  if(!irReady) return;
@@ -22,8 +22,8 @@ void shoot(bool delayed) {
  pulse[0].level1=0; pulse[0].duration1=delayed?27800:7330;
  pulse[1].level0=1; pulse[1].duration0=488;
  pulse[1].level1=0; pulse[1].duration1=1;
- if(rmt_write_items(CH,pulse,2,true)==ESP_OK) { shots++; screen("IR SENT"); }
- else screen("IR ERROR");
+ if(rmt_write_items(CH,pulse,2,true)==ESP_OK) { shots++; M5.Display.fillScreen(TFT_WHITE); delay(100); screen("IR SENT"); }
+ else { irReady=false; screen("IR ERROR"); }
 }
 void setup(){
  auto cfg=M5.config(); M5.begin(cfg);
