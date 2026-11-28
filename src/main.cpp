@@ -60,8 +60,8 @@ void drawCat(int catType, uint32_t catStart, int lane=-1, uint32_t duration=1220
  kitty.drawLine(x+9,y-6,x+7,y-4,0x632C);kitty.drawLine(x+9,y-6,x+11,y-4,0x632C);
  if(grooming){int lift=(t/220)%3; kitty.drawLine(x+2,y+3,x+8,y-2-lift*3,paw);kitty.fillCircle(x+8,y-2-lift*3,3,paw);if(lift==2)kitty.fillEllipse(x+9,y-4,2,3,0xFBB5);}
  if(meow && t%3500<1700){kitty.fillCircle(x+9,y-4,2,TFT_BLACK);}
- float scale=lane>=0?1.0f+(groupScale-1.0f)*(255-uiFade)/255.0f:1.0f;
- int centerY=lane>=0? (groupScale>1.8f?133:60+lane*78):105;
+ float scale=lane>=0?1.0f+(groupScale-1.0f)*(255-uiFade)/255.0f:0.85f+0.05f*(catType%7);
+ int centerY=lane>=0? (groupScale>1.8f?133:60+lane*78):54;
  bool flip=false;
  if(lane>=0&&mouseChase){uint32_t mt=millis()-mouseStart;int d=mt%4000<2000?1:-1;screenX=mouseX(mt)-d*(43+lane*30);centerY=112+int(mt/4000)*12+lane*17+10;scale=0.85f;flip=d<0;}
  for(int yy=0;yy<int(48*scale);yy++)for(int xx=0;xx<int(64*scale);xx++){
@@ -93,7 +93,7 @@ void screen(int seconds=0) {
  float numberScale=number.length()<=2?1.35f:number.length()<=3?1.15f:1.0f;
  digits.drawString(number,67,35);
  for(int y=0;y<90;y++){
-  uint16_t color=KITTY_MODE?canvas.color565(224-y*100/89,190-y*130/89,255-y*20/89):TFT_WHITE;
+  uint16_t color=seconds?canvas.color565(255,85-y*45/89,65-y*35/89):KITTY_MODE?canvas.color565(224-y*100/89,190-y*130/89,255-y*20/89):TFT_WHITE;
   for(int x=0;x<135;x++){
    int sx=67+int((x-67)/numberScale), sy=35+int((y-45)/numberScale);
    if(sx>=0&&sx<135&&sy>=0&&sy<70&&digits.readPixel(sx,sy)!=TFT_BLACK)canvas.drawPixel(x,y+66,color);
@@ -101,8 +101,8 @@ void screen(int seconds=0) {
  }
 
  canvas.setFont(&fonts::FreeSans9pt7b);
- canvas.setTextColor(0xBDF7);
- canvas.drawString(!irReady?"IR ERROR":seconds?"SECONDS":"CLICKS",67,151);
+ canvas.setTextColor(seconds?0xF986:0xBDF7);
+ canvas.drawString(!irReady?"IR ERROR":seconds?"TIMER":"CLICKS",67,151);
  canvas.drawFastHLine(24,188,87,0x4208);
  canvas.setTextColor(TFT_WHITE);
  canvas.setFont(&fonts::FreeSans12pt7b);
