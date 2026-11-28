@@ -1,5 +1,8 @@
 #include <M5Unified.h>
 #include <driver/rmt.h>
+#ifndef KITTY_MODE
+#define KITTY_MODE 1
+#endif
 constexpr gpio_num_t IR = GPIO_NUM_19;
 constexpr rmt_channel_t CH = RMT_CHANNEL_0;
 uint32_t shots=0, deadline=0, lastBattery=0;
@@ -67,7 +70,7 @@ void screen(int seconds=0) {
  else digits.setFont(&fonts::FreeSansBold24pt7b);
  digits.drawString(number,67,35);
  for(int y=0;y<70;y++){
-  uint16_t color=canvas.color565(224-y*100/69,190-y*130/69,255-y*20/69);
+  uint16_t color=KITTY_MODE?canvas.color565(224-y*100/69,190-y*130/69,255-y*20/69):TFT_WHITE;
   for(int x=0;x<135;x++)if(digits.readPixel(x,y)!=TFT_BLACK)canvas.drawPixel(x,y+76,color);
  }
 
@@ -84,7 +87,7 @@ void screen(int seconds=0) {
    if(p)canvas.drawPixel(x,y,(((((p>>11)&31)*uiFade/255)<<11)|((((p>>5)&63)*uiFade/255)<<5)|((p&31)*uiFade/255)));
   }
  }
- if(catActive&&!seconds)drawCat();
+ if(KITTY_MODE&&catActive&&!seconds)drawCat();
  canvas.pushSprite(0,0);
  lastBattery=millis();
 }
@@ -105,7 +108,7 @@ void setup(){
  canvas.setColorDepth(16);
  canvas.createSprite(135,240);
  digits.setColorDepth(16); digits.createSprite(135,70);
- kitty.setColorDepth(16); kitty.createSprite(64,48);
+ if(KITTY_MODE){kitty.setColorDepth(16); kitty.createSprite(64,48);}
  randomSeed(esp_random()); scheduleCat(); lastActivity=millis();
  rmt_config_t c=RMT_DEFAULT_CONFIG_TX(IR,CH);
  c.clk_div=80;
@@ -132,14 +135,14 @@ void loop(){
   else {int seconds=(remaining+999)/1000;if(seconds!=shown){shown=seconds;screen(seconds);}}
  }else {
  uint32_t now=millis();
- if(now-lastActivity>=120000){
+ if(KITTY_MODE && now-lastActivity>=120000){
   if(!companion){companion=true;catActive=true;catStart=now;do{catType=random(10);}while(catType==previousCat);previousCat=catType;}
   uiFade=255-min(uint32_t(255),(now-lastActivity-120000)*255/3000);
   if(now-catStart>=90000){catStart=now;do{catType=random(10);}while(catType==previousCat);previousCat=catType;}
   if(now-lastFrame>=150){lastFrame=now;screen();}
   delay(5);return;
  }
- if(!catActive && int32_t(now-nextCat)>=0){do{catType=random(10);}while(catType==previousCat);previousCat=catType;catActive=true;catStart=now;lastFrame=0;}
+ if(KITTY_MODE && !catActive && int32_t(now-nextCat)>=0){do{catType=random(10);}while(catType==previousCat);previousCat=catType;catActive=true;catStart=now;lastFrame=0;}
  if(catActive && now-catStart>=12200){scheduleCat();screen();}
  else if(catActive && now-lastFrame>=100){lastFrame=now;screen();}
  else if(!catActive && now-lastBattery>=15000)screen();
