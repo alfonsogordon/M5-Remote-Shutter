@@ -13,6 +13,8 @@ int catType=0, previousCat=-1;
 bool catActive=false;
 uint32_t lastActivity=0;
 bool companion=false;
+bool displaySleeping=false;
+uint8_t awakeBrightness=128;
 uint8_t uiFade=255;
 M5Canvas digits(&M5.Display);
 M5Canvas kitty(&M5.Display);
@@ -21,11 +23,11 @@ void scheduleCat(){catActive=false;nextCat=millis()+random(15000,45001);}
 struct Guest {uint32_t start=0, duration=0, next=0; int type=0; bool active=false;};
 Guest guests[3];
 uint32_t mouseNext=0, mouseStart=0; bool mouseChase=false;
-void updateMouse(uint32_t now){if(mouseChase&&now-mouseStart>=12000){mouseChase=false;mouseNext=now+random(300000,900001);}if(!mouseChase&&int32_t(now-mouseNext)>=0){mouseChase=true;mouseStart=now;}}
+void updateMouse(uint32_t now){if(mouseChase&&now-mouseStart>=12000){mouseChase=false;mouseNext=now+random(240000,600001);}if(!mouseChase&&int32_t(now-mouseNext)>=0){mouseChase=true;mouseStart=now;}}
 int mouseX(uint32_t t){int p=t%4000;return p<2000?-12+p*159/2000:147-(p-2000)*159/2000;}
 void drawMouse(){uint32_t t=millis()-mouseStart;int x=mouseX(t),y=112+int(t/4000)*12;int d=t%4000<2000?1:-1;canvas.drawLine(x-d*5,y,x-d*12,y-3,0xAD55);canvas.fillEllipse(x,y,6,4,0xAD55);canvas.fillCircle(x+d*5,y-2,3,0xBDF7);canvas.fillCircle(x+d*3,y-5,2,0xFBB5);canvas.drawPixel(x+d*6,y-3,TFT_BLACK);}
 
-void resetGuests(uint32_t now){mouseChase=false;mouseNext=now+random(300000,900001);for(int i=0;i<3;i++){guests[i]=Guest();guests[i].next=now+(i==0?0:random(8000*i,18000*i));}}
+void resetGuests(uint32_t now){mouseChase=false;mouseNext=now+random(240000,600001);for(int i=0;i<3;i++){guests[i]=Guest();guests[i].next=now+(i==0?0:random(8000*i,18000*i));}}
 void updateGuests(uint32_t now){for(int i=0;i<3;i++){auto &g=guests[i];if(g.active&&now-g.start>=g.duration){g.active=false;g.next=now+random(3000,18000);}if(!g.active&&int32_t(now-g.next)>=0){g.active=true;g.start=now;g.duration=random(25000,65000);bool duplicate;do{g.type=random(11);duplicate=false;for(int j=0;j<3;j++)if(j!=i&&guests[j].active&&guests[j].type==g.type)duplicate=true;}while(duplicate);}}}
 void drawCat(int catType, uint32_t catStart, int lane=-1, uint32_t duration=12200, float groupScale=1.0f){
  uint32_t age=millis()-catStart; uint32_t t=age; if(companion)t=age<2200?age:2200+(age-2200)%27800; int x=t<2200?-28+int(t*95/2200):t<10000?67:67+int((t-10000)*95/2200);
@@ -129,6 +131,7 @@ void shoot() {
 void setup(){
  auto cfg=M5.config(); M5.begin(cfg);
  M5.Display.setRotation(0);
+ awakeBrightness=M5.Display.getBrightness();
  canvas.setColorDepth(16);
  canvas.createSprite(135,240);
  digits.setColorDepth(16); digits.createSprite(135,70);
@@ -146,6 +149,12 @@ void setup(){
 }
 void loop(){
  M5.update();
+ if(displaySleeping){
+  if(M5.BtnA.wasPressed()||M5.BtnB.wasPressed()){
+   displaySleeping=false; M5.Display.setBrightness(awakeBrightness); lastActivity=millis(); companion=false; mouseChase=false; uiFade=255; scheduleCat(); screen();
+  }
+  delay(10);return;
+ }
  if(M5.BtnA.wasPressed()||M5.BtnB.wasPressed()){
   lastActivity=millis(); if(companion){scheduleCat();} companion=false; uiFade=255;
  }
@@ -159,6 +168,7 @@ void loop(){
   else {int seconds=(remaining+999)/1000;if(seconds!=shown){shown=seconds;screen(seconds);}}
  }else {
  uint32_t now=millis();
+ if(now-lastActivity>=900000){displaySleeping=true;M5.Display.setBrightness(0);delay(10);return;}
  if(KITTY_MODE && now-lastActivity>=120000){
   if(!companion){companion=true;catActive=true;resetGuests(now);}
   uiFade=255-min(uint32_t(255),(now-lastActivity-120000)*255/3000);
