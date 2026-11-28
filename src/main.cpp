@@ -26,7 +26,7 @@ void drawCat(){
  int y=lying?39:35; int step=walking?int(t/140)%2:0;
  // Ginger tabby, silver tabby, tuxedo, black, calico, Siamese, tortie, Bengal, Russian blue, ragdoll
  int screenX=x; x=32; kitty.fillScreen(TFT_BLACK);
- const uint16_t coats[]={0xF5A4,0xAD55,0x3186,0x3186,0xFFFF,0xEF19,0x6328,0xD4A7,0x8C92,0xEF5B,0x9CF3};
+ const uint16_t coats[]={0xF5A4,0xAD55,0x3186,0x3186,0xFFFF,0xEF19,0x6328,0xD4A7,0x8C92,0xEF5B,0x7BEF};
  uint16_t coat=coats[catType]; uint16_t patch=catType==0?0xA341:catType==1?0x632C:0x52AA;
  uint16_t paw=(catType==2||catType==9)?TFT_WHITE:catType==5?0x6328:coat;
  kitty.drawLine(x-12,y-4,x-21,y-9-(int(t/250)%3),coat);kitty.drawLine(x-12,y-3,x-21,y-8-(int(t/250)%3),coat);
