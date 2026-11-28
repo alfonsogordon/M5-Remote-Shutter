@@ -22,7 +22,9 @@ void drawCat(){
  if(catType==0||catType==4||catType==2){canvas.fillEllipse(x-6,y-5,4,5,patch);canvas.fillCircle(x+5,y-14,3,patch);}
  canvas.fillRoundRect(x-12+step*3,y+2,5,7,2,coat);canvas.fillRoundRect(x+5-step*3,y+2,5,7,2,coat);
  bool blink=t%2300>2130; if(blink){canvas.drawFastHLine(x+4,y-10,3,TFT_BLACK);canvas.drawFastHLine(x+12,y-10,3,TFT_BLACK);}else{canvas.fillCircle(x+4,y-12,3,TFT_BLACK);canvas.fillCircle(x+14,y-12,3,TFT_BLACK);canvas.drawPixel(x+3,y-13,TFT_WHITE);canvas.drawPixel(x+13,y-13,TFT_WHITE);}
- canvas.fillEllipse(x+1,y-7,3,2,0xFBB5);canvas.fillEllipse(x+17,y-7,3,2,0xFBB5);
+ uint16_t whisker=catType==3?0xDEFB:0x632C;
+ canvas.drawLine(x+2,y-7,x-8,y-10,whisker);canvas.drawLine(x+2,y-5,x-8,y-4,whisker);canvas.drawLine(x+2,y-3,x-6,y+1,whisker);
+ canvas.drawLine(x+16,y-7,x+26,y-10,whisker);canvas.drawLine(x+16,y-5,x+26,y-4,whisker);canvas.drawLine(x+16,y-3,x+24,y+1,whisker);
  canvas.fillTriangle(x+7,y-8,x+11,y-8,x+9,y-6,0xFBB5);
  canvas.drawLine(x+9,y-6,x+7,y-4,0x632C);canvas.drawLine(x+9,y-6,x+11,y-4,0x632C);
 }
