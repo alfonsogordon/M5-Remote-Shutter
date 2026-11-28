@@ -20,13 +20,19 @@ M5Canvas canvas(&M5.Display);
 void scheduleCat(){catActive=false;nextCat=millis()+random(15000,45001);}
 struct Guest {uint32_t start=0, duration=0, next=0; int type=0; bool active=false;};
 Guest guests[3];
-void resetGuests(uint32_t now){for(int i=0;i<3;i++){guests[i]=Guest();guests[i].next=now+(i==0?0:random(8000*i,18000*i));}}
+uint32_t mouseNext=0, mouseStart=0; bool mouseChase=false;
+void updateMouse(uint32_t now){if(mouseChase&&now-mouseStart>=12000){mouseChase=false;mouseNext=now+random(300000,900001);}if(!mouseChase&&int32_t(now-mouseNext)>=0){mouseChase=true;mouseStart=now;}}
+int mouseX(uint32_t t){int p=t%4000;return p<2000?-12+p*159/2000:147-(p-2000)*159/2000;}
+void drawMouse(){uint32_t t=millis()-mouseStart;int x=mouseX(t),y=112+int(t/4000)*12;int d=t%4000<2000?1:-1;canvas.drawLine(x-d*5,y,x-d*12,y-3,0xAD55);canvas.fillEllipse(x,y,6,4,0xAD55);canvas.fillCircle(x+d*5,y-2,3,0xBDF7);canvas.fillCircle(x+d*3,y-5,2,0xFBB5);canvas.drawPixel(x+d*6,y-3,TFT_BLACK);}
+
+void resetGuests(uint32_t now){mouseChase=false;mouseNext=now+random(300000,900001);for(int i=0;i<3;i++){guests[i]=Guest();guests[i].next=now+(i==0?0:random(8000*i,18000*i));}}
 void updateGuests(uint32_t now){for(int i=0;i<3;i++){auto &g=guests[i];if(g.active&&now-g.start>=g.duration){g.active=false;g.next=now+random(3000,18000);}if(!g.active&&int32_t(now-g.next)>=0){g.active=true;g.start=now;g.duration=random(25000,65000);bool duplicate;do{g.type=random(11);duplicate=false;for(int j=0;j<3;j++)if(j!=i&&guests[j].active&&guests[j].type==g.type)duplicate=true;}while(duplicate);}}}
 void drawCat(int catType, uint32_t catStart, int lane=-1, uint32_t duration=12200, float groupScale=1.0f){
  uint32_t age=millis()-catStart; uint32_t t=age; if(companion)t=age<2200?age:2200+(age-2200)%27800; int x=t<2200?-28+int(t*95/2200):t<10000?67:67+int((t-10000)*95/2200);
  if(companion && t>=10000)x=67;
  if(lane>=0){x=age<2200?-35+int(age*102/2200):age>=duration-2200?67+int((age-(duration-2200))*110/2200):67;}
  bool walking=lane>=0?(age<2200||age>=duration-2200):(t<2200||(!companion&&t>=10000)); int behavior=walking?0:1+int((catType+catStart/1000+(companion?age/6500:0))%5);
+ if(lane>=0&&mouseChase){walking=true;behavior=0;}
  bool lying=behavior==2||behavior==3; bool grooming=behavior==4; bool meow=behavior==5;
  int y=lying?39:35; int step=walking?int(t/140)%2:0;
  // Ginger tabby, silver tabby, tuxedo, black, calico, Siamese, tortie, Bengal, Russian blue, ragdoll
@@ -54,8 +60,10 @@ void drawCat(int catType, uint32_t catStart, int lane=-1, uint32_t duration=1220
  if(meow && t%3500<1700){kitty.fillCircle(x+9,y-4,2,TFT_BLACK);}
  float scale=lane>=0?1.0f+(groupScale-1.0f)*(255-uiFade)/255.0f:1.0f;
  int centerY=lane>=0? (groupScale>1.8f?133:60+lane*78):105;
+ bool flip=false;
+ if(lane>=0&&mouseChase){uint32_t mt=millis()-mouseStart;int d=mt%4000<2000?1:-1;screenX=mouseX(mt)-d*(43+lane*30);centerY=112+int(mt/4000)*12+lane*17+10;scale=0.85f;flip=d<0;}
  for(int yy=0;yy<int(48*scale);yy++)for(int xx=0;xx<int(64*scale);xx++){
-  uint16_t p=kitty.readPixel(int(xx/scale),int(yy/scale));
+  uint16_t p=kitty.readPixel(flip?63-int(xx/scale):int(xx/scale),int(yy/scale));
   if(p)canvas.drawPixel(screenX-int(32*scale)+xx,centerY-int(35*scale)+yy,p);
  }
  if(meow && t%3500<1700){int bx=screenX-23, by=centerY-int(35*scale)-19; if(by<1)by=1; if(bx<2)bx=2;if(bx>87)bx=87;canvas.fillRoundRect(bx,by,46,17,5,TFT_WHITE);canvas.fillTriangle(bx+25,by+15,bx+32,by+15,bx+29,by+21,TFT_WHITE);canvas.setFont(&fonts::FreeSans9pt7b);canvas.setTextDatum(middle_center);canvas.setTextColor(TFT_BLACK);const char* calls[]={"Meow!","Mew?","Mrrp!","Prrr...","Miaow!"};canvas.drawString(calls[(catType+catStart/1000+age/6500)%5],bx+23,by+8);}
@@ -103,7 +111,7 @@ void screen(int seconds=0) {
    if(p)canvas.drawPixel(x,y,(((((p>>11)&31)*uiFade/255)<<11)|((((p>>5)&63)*uiFade/255)<<5)|((p&31)*uiFade/255)));
   }
  }
- if(KITTY_MODE&&catActive&&!seconds&&companion){int count=0;for(auto &g:guests)if(g.active)count++;for(int i=0;i<3;i++)if(guests[i].active)drawCat(guests[i].type,guests[i].start,i,guests[i].duration,count==1?2.0f:1.35f);}
+ if(KITTY_MODE&&catActive&&!seconds&&companion){int count=0;for(auto &g:guests)if(g.active)count++;for(int i=0;i<3;i++)if(guests[i].active)drawCat(guests[i].type,guests[i].start,i,guests[i].duration,count==1?2.0f:1.35f);if(mouseChase)drawMouse();}
  canvas.pushSprite(0,0);
  lastBattery=millis();
 }
@@ -154,7 +162,7 @@ void loop(){
  if(KITTY_MODE && now-lastActivity>=120000){
   if(!companion){companion=true;catActive=true;resetGuests(now);}
   uiFade=255-min(uint32_t(255),(now-lastActivity-120000)*255/3000);
-  updateGuests(now);
+  updateMouse(now);if(!mouseChase)updateGuests(now);
   if(now-lastFrame>=150){lastFrame=now;screen();}
   delay(5);return;
  }
