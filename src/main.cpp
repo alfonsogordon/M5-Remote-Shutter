@@ -160,7 +160,7 @@ void loop(){
  }
  if(M5.BtnA.wasPressed()){ counting=false; shoot(); }
  else if(M5.BtnB.wasPressed() && irReady && !counting){
-  counting=true; deadline=millis()+2000; shown=2; screen(2);
+  counting=true; deadline=millis()+3000; shown=3; screen(3);
  }
  if(counting){
   int32_t remaining=int32_t(deadline-millis());
