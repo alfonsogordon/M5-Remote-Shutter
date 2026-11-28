@@ -8,12 +8,16 @@ int shown=-1;
 uint32_t nextCat=0, catStart=0, lastFrame=0;
 int catType=0, previousCat=-1;
 bool catActive=false;
+uint32_t lastActivity=0;
+bool companion=false;
+uint8_t uiFade=255;
 M5Canvas digits(&M5.Display);
 M5Canvas canvas(&M5.Display);
 void scheduleCat(){catActive=false;nextCat=millis()+random(45000,180001);}
 void drawCat(){
- uint32_t t=millis()-catStart; int x=t<2200?-28+int(t*95/2200):t<10000?67:67+int((t-10000)*95/2200);
- bool walking=t<2200||t>=10000; int y=68; int step=walking?int(t/140)%2:0;
+ uint32_t t=millis()-catStart; if(companion)t%=30000; int x=t<2200?-28+int(t*95/2200):t<10000?67:67+int((t-10000)*95/2200);
+ if(companion && t>=10000)x=67;
+ bool walking=t<2200||(!companion&&t>=10000); int y=companion?68+(255-uiFade)*65/255:68; int step=walking?int(t/140)%2:0;
  // Ginger tabby, silver tabby, tuxedo, black, calico, Siamese, tortie, Bengal, Russian blue, ragdoll
  const uint16_t coats[]={0xF5A4,0xAD55,0x3186,0x3186,0xFFFF,0xEF19,0x6328,0xD4A7,0x8C92,0xEF5B};
  uint16_t coat=coats[catType]; uint16_t patch=catType==0?0xA341:catType==1?0x632C:0x52AA;
@@ -28,7 +32,7 @@ void drawCat(){
  if(catType==5||catType==9){canvas.fillEllipse(x+9,y-12,9,8,catType==5?0x6328:0x9C71);canvas.fillTriangle(x-1,y-17,x-1,y-28,x+8,y-21,0x6328);canvas.fillTriangle(x+11,y-21,x+20,y-28,x+20,y-15,0x6328);}
  if(catType==7){for(int k=0;k<5;k++){canvas.drawCircle(x-12+(k%3)*7,y-7+(k/3)*6,2,0x6328);}canvas.drawLine(x+6,y-22,x+8,y-17,0x6328);canvas.drawLine(x+13,y-22,x+11,y-17,0x6328);}
  canvas.fillRoundRect(x-12+step*3,y+2,5,7,2,paw);canvas.fillRoundRect(x+5-step*3,y+2,5,7,2,paw);
- bool blink=t%2300>2130; if(blink){canvas.drawFastHLine(x+4,y-10,3,TFT_BLACK);canvas.drawFastHLine(x+12,y-10,3,TFT_BLACK);}else{uint16_t iris=(catType==5||catType==9)?0x5DFF:(catType==8||catType==1)?0x87E8:0xEDE4;canvas.fillCircle(x+4,y-12,3,iris);canvas.fillCircle(x+14,y-12,3,iris);canvas.fillCircle(x+4,y-12,2,TFT_BLACK);canvas.fillCircle(x+14,y-12,2,TFT_BLACK);canvas.drawPixel(x+3,y-13,TFT_WHITE);canvas.drawPixel(x+13,y-13,TFT_WHITE);}
+ bool blink=(companion&&t>18000&&t<26000)||t%2300>2130; if(blink){canvas.drawFastHLine(x+4,y-10,3,TFT_BLACK);canvas.drawFastHLine(x+12,y-10,3,TFT_BLACK);}else{uint16_t iris=(catType==5||catType==9)?0x5DFF:(catType==8||catType==1)?0x87E8:0xEDE4;canvas.fillCircle(x+4,y-12,3,iris);canvas.fillCircle(x+14,y-12,3,iris);canvas.fillCircle(x+4,y-12,2,TFT_BLACK);canvas.fillCircle(x+14,y-12,2,TFT_BLACK);canvas.drawPixel(x+3,y-13,TFT_WHITE);canvas.drawPixel(x+13,y-13,TFT_WHITE);}
  uint16_t whisker=(catType==2||catType==3||catType==5||catType==6)?0xDEFB:0x632C;
  canvas.drawLine(x+2,y-7,x-8,y-10,whisker);canvas.drawLine(x+2,y-5,x-8,y-4,whisker);canvas.drawLine(x+2,y-3,x-6,y+1,whisker);
  canvas.drawLine(x+16,y-7,x+26,y-10,whisker);canvas.drawLine(x+16,y-5,x+26,y-4,whisker);canvas.drawLine(x+16,y-3,x+24,y+1,whisker);
@@ -58,7 +62,7 @@ void screen(int seconds=0) {
   uint16_t color=canvas.color565(224-y*100/69,190-y*130/69,255-y*20/69);
   for(int x=0;x<135;x++)if(digits.readPixel(x,y)!=TFT_BLACK)canvas.drawPixel(x,y+76,color);
  }
- if(catActive&&!seconds)drawCat();
+
  canvas.setFont(&fonts::FreeSans9pt7b);
  canvas.setTextColor(0xBDF7);
  canvas.drawString(!irReady?"IR ERROR":seconds?"SECONDS":"CLICKS",67,151);
@@ -66,6 +70,13 @@ void screen(int seconds=0) {
  canvas.setTextColor(TFT_WHITE);
  canvas.setFont(&fonts::FreeSans12pt7b);
  canvas.drawString(String(M5.Power.getBatteryLevel())+"%",67,212);
+ if(uiFade<255 && !seconds){
+  for(int y=0;y<240;y++)for(int x=0;x<135;x++){
+   uint16_t p=canvas.readPixel(x,y);
+   if(p)canvas.drawPixel(x,y,(((((p>>11)&31)*uiFade/255)<<11)|((((p>>5)&63)*uiFade/255)<<5)|((p&31)*uiFade/255)));
+  }
+ }
+ if(catActive&&!seconds)drawCat();
  canvas.pushSprite(0,0);
  lastBattery=millis();
 }
@@ -86,7 +97,7 @@ void setup(){
  canvas.setColorDepth(16);
  canvas.createSprite(135,240);
  digits.setColorDepth(16); digits.createSprite(135,70);
- randomSeed(esp_random()); scheduleCat();
+ randomSeed(esp_random()); scheduleCat(); lastActivity=millis();
  rmt_config_t c=RMT_DEFAULT_CONFIG_TX(IR,CH);
  c.clk_div=80;
  c.tx_config.carrier_en=true;
@@ -99,16 +110,26 @@ void setup(){
 }
 void loop(){
  M5.update();
+ if(M5.BtnA.wasPressed()||M5.BtnB.wasPressed()){
+  lastActivity=millis(); companion=false; uiFade=255;
+ }
  if(M5.BtnA.wasPressed()){ counting=false; scheduleCat(); shoot(); }
  else if(M5.BtnB.wasPressed() && irReady && !counting){
   scheduleCat(); counting=true; deadline=millis()+2000; shown=2; screen(2);
  }
  if(counting){
   int32_t remaining=int32_t(deadline-millis());
-  if(remaining<=0){counting=false;shoot();}
+  if(remaining<=0){counting=false;lastActivity=millis();shoot();}
   else {int seconds=(remaining+999)/1000;if(seconds!=shown){shown=seconds;screen(seconds);}}
  }else {
  uint32_t now=millis();
+ if(now-lastActivity>=120000){
+  if(!companion){companion=true;catActive=true;catStart=now;do{catType=random(10);}while(catType==previousCat);previousCat=catType;}
+  uiFade=255-min(uint32_t(255),(now-lastActivity-120000)*255/3000);
+  if(now-catStart>=90000){catStart=now;do{catType=random(10);}while(catType==previousCat);previousCat=catType;}
+  if(now-lastFrame>=150){lastFrame=now;screen();}
+  delay(5);return;
+ }
  if(!catActive && int32_t(now-nextCat)>=0){do{catType=random(10);}while(catType==previousCat);previousCat=catType;catActive=true;catStart=now;lastFrame=0;}
  if(catActive && now-catStart>=12200){scheduleCat();screen();}
  else if(catActive && now-lastFrame>=100){lastFrame=now;screen();}
