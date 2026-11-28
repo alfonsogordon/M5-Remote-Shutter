@@ -17,7 +17,7 @@ uint8_t uiFade=255;
 M5Canvas digits(&M5.Display);
 M5Canvas kitty(&M5.Display);
 M5Canvas canvas(&M5.Display);
-void scheduleCat(){catActive=false;nextCat=millis()+random(45000,180001);}
+void scheduleCat(){catActive=false;nextCat=millis()+random(15000,45001);}
 void drawCat(){
  uint32_t t=millis()-catStart; if(companion)t%=30000; int x=t<2200?-28+int(t*95/2200):t<10000?67:67+int((t-10000)*95/2200);
  if(companion && t>=10000)x=67;
@@ -44,7 +44,7 @@ void drawCat(){
  kitty.fillTriangle(x+7,y-8,x+11,y-8,x+9,y-6,0xFBB5);
  kitty.drawLine(x+9,y-6,x+7,y-4,0x632C);kitty.drawLine(x+9,y-6,x+11,y-4,0x632C);
  float scale=1.0f+(companion?(255-uiFade)/255.0f:0.0f);
- int centerY=companion?68+(255-uiFade)*65/255:68;
+ int centerY=companion?68+(255-uiFade)*65/255:105;
  for(int yy=0;yy<int(48*scale);yy++)for(int xx=0;xx<int(64*scale);xx++){
   uint16_t p=kitty.readPixel(int(xx/scale),int(yy/scale));
   if(p)canvas.drawPixel(screenX-int(32*scale)+xx,centerY-int(35*scale)+yy,p);
@@ -59,6 +59,7 @@ void screen(int seconds=0) {
 
  canvas.setTextColor(TFT_WHITE);
  canvas.setFont(&fonts::FreeSansBold24pt7b);
+ if(KITTY_MODE&&catActive&&!seconds&&!companion)drawCat();
  String number=String(seconds?uint32_t(seconds):shots);
  if(number.length()>4) canvas.setFont(&fonts::FreeSansBold12pt7b);
  else if(number.length()>2) canvas.setFont(&fonts::FreeSansBold18pt7b);
@@ -68,10 +69,14 @@ void screen(int seconds=0) {
  if(number.length()>4) digits.setFont(&fonts::FreeSansBold12pt7b);
  else if(number.length()>2) digits.setFont(&fonts::FreeSansBold18pt7b);
  else digits.setFont(&fonts::FreeSansBold24pt7b);
+ float numberScale=number.length()<=2?1.35f:number.length()<=3?1.15f:1.0f;
  digits.drawString(number,67,35);
- for(int y=0;y<70;y++){
-  uint16_t color=KITTY_MODE?canvas.color565(224-y*100/69,190-y*130/69,255-y*20/69):TFT_WHITE;
-  for(int x=0;x<135;x++)if(digits.readPixel(x,y)!=TFT_BLACK)canvas.drawPixel(x,y+76,color);
+ for(int y=0;y<90;y++){
+  uint16_t color=KITTY_MODE?canvas.color565(224-y*100/89,190-y*130/89,255-y*20/89):TFT_WHITE;
+  for(int x=0;x<135;x++){
+   int sx=67+int((x-67)/numberScale), sy=35+int((y-45)/numberScale);
+   if(sx>=0&&sx<135&&sy>=0&&sy<70&&digits.readPixel(sx,sy)!=TFT_BLACK)canvas.drawPixel(x,y+66,color);
+  }
  }
 
  canvas.setFont(&fonts::FreeSans9pt7b);
@@ -87,7 +92,7 @@ void screen(int seconds=0) {
    if(p)canvas.drawPixel(x,y,(((((p>>11)&31)*uiFade/255)<<11)|((((p>>5)&63)*uiFade/255)<<5)|((p&31)*uiFade/255)));
   }
  }
- if(KITTY_MODE&&catActive&&!seconds)drawCat();
+ if(KITTY_MODE&&catActive&&!seconds&&companion)drawCat();
  canvas.pushSprite(0,0);
  lastBattery=millis();
 }
@@ -123,11 +128,11 @@ void setup(){
 void loop(){
  M5.update();
  if(M5.BtnA.wasPressed()||M5.BtnB.wasPressed()){
-  lastActivity=millis(); companion=false; uiFade=255;
+  lastActivity=millis(); if(companion){scheduleCat();} companion=false; uiFade=255;
  }
- if(M5.BtnA.wasPressed()){ counting=false; scheduleCat(); shoot(); }
+ if(M5.BtnA.wasPressed()){ counting=false; shoot(); }
  else if(M5.BtnB.wasPressed() && irReady && !counting){
-  scheduleCat(); counting=true; deadline=millis()+2000; shown=2; screen(2);
+  counting=true; deadline=millis()+2000; shown=2; screen(2);
  }
  if(counting){
   int32_t remaining=int32_t(deadline-millis());
