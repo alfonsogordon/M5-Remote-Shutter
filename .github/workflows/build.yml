@@ -22,6 +22,7 @@ jobs:
       - run: pio run
       - run: |
           python ~/.platformio/packages/tool-esptoolpy/esptool.py --chip esp32 merge_bin -o web/firmware.bin --flash_mode dio --flash_size 8MB 0x1000 .pio/build/m5stickc-plus2/bootloader.bin 0x8000 .pio/build/m5stickc-plus2/partitions.bin 0xe000 ~/.platformio/packages/framework-arduinoespressif32/tools/partitions/boot_app0.bin 0x10000 .pio/build/m5stickc-plus2/firmware.bin
+          python ~/.platformio/packages/tool-esptoolpy/esptool.py --chip esp32 merge_bin -o web/firmware-classic.bin --flash_mode dio --flash_size 8MB 0x1000 .pio/build/m5stickc-plus2-classic/bootloader.bin 0x8000 .pio/build/m5stickc-plus2-classic/partitions.bin 0xe000 ~/.platformio/packages/framework-arduinoespressif32/tools/partitions/boot_app0.bin 0x10000 .pio/build/m5stickc-plus2-classic/firmware.bin
       - uses: actions/upload-pages-artifact@v3
         with:
           path: web
