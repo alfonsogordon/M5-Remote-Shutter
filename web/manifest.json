@@ -1,1 +1,1 @@
-{"name":"M5 Remote Shutter","version":"0.1.1","builds":[{"chipFamily":"ESP32","parts":[{"path":"firmware.bin","offset":0}]}]}
+{"name":"M5 Remote Shutter","version":"0.1.2","builds":[{"chipFamily":"ESP32","parts":[{"path":"firmware.bin","offset":0}]}]}
