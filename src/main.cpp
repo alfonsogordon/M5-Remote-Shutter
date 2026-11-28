@@ -19,16 +19,18 @@ M5Canvas kitty(&M5.Display);
 M5Canvas canvas(&M5.Display);
 void scheduleCat(){catActive=false;nextCat=millis()+random(15000,45001);}
 void drawCat(){
- uint32_t t=millis()-catStart; if(companion)t%=30000; int x=t<2200?-28+int(t*95/2200):t<10000?67:67+int((t-10000)*95/2200);
+ uint32_t age=millis()-catStart; uint32_t t=age; if(companion)t=age<2200?age:2200+(age-2200)%27800; int x=t<2200?-28+int(t*95/2200):t<10000?67:67+int((t-10000)*95/2200);
  if(companion && t>=10000)x=67;
- bool walking=t<2200||(!companion&&t>=10000); int y=35; int step=walking?int(t/140)%2:0;
+ bool walking=t<2200||(!companion&&t>=10000); int behavior=walking?0:1+int((catType+catStart/1000+(companion?age/6500:0))%5);
+ bool lying=behavior==2||behavior==3; bool grooming=behavior==4; bool meow=behavior==5;
+ int y=lying?39:35; int step=walking?int(t/140)%2:0;
  // Ginger tabby, silver tabby, tuxedo, black, calico, Siamese, tortie, Bengal, Russian blue, ragdoll
  int screenX=x; x=32; kitty.fillScreen(TFT_BLACK);
- const uint16_t coats[]={0xF5A4,0xAD55,0x3186,0x3186,0xFFFF,0xEF19,0x6328,0xD4A7,0x8C92,0xEF5B};
+ const uint16_t coats[]={0xF5A4,0xAD55,0x3186,0x3186,0xFFFF,0xEF19,0x6328,0xD4A7,0x8C92,0xEF5B,0x9CF3};
  uint16_t coat=coats[catType]; uint16_t patch=catType==0?0xA341:catType==1?0x632C:0x52AA;
  uint16_t paw=(catType==2||catType==9)?TFT_WHITE:catType==5?0x6328:coat;
  kitty.drawLine(x-12,y-4,x-21,y-9-(int(t/250)%3),coat);kitty.drawLine(x-12,y-3,x-21,y-8-(int(t/250)%3),coat);
- kitty.fillEllipse(x-4,y-3,13,8,coat);kitty.fillCircle(x+9,y-12,12,coat);
+ kitty.fillEllipse(x-4,y-3,lying?17:13,lying?6:8,coat);kitty.fillCircle(x+9,y-12,12,coat);
  kitty.fillTriangle(x-1,y-17,x-1,y-28,x+8,y-21,coat);kitty.fillTriangle(x+11,y-21,x+20,y-28,x+20,y-15,coat);
  kitty.fillTriangle(x+1,y-20,x+1,y-25,x+5,y-21,0xFBB5);kitty.fillTriangle(x+15,y-21,x+18,y-25,x+18,y-20,0xFBB5);
  if(catType==0||catType==1){for(int k=0;k<3;k++){kitty.drawLine(x-12+k*5,y-9,x-10+k*5,y-3,patch);kitty.drawLine(x+4+k*5,y-22,x+5+k*5,y-17,patch);}}
@@ -36,19 +38,23 @@ void drawCat(){
  if(catType==4||catType==6){kitty.fillEllipse(x-8,y-5,5,5,0xF5A4);kitty.fillCircle(x+4,y-17,5,0xF5A4);kitty.fillEllipse(x+14,y-17,5,5,0x3186);kitty.fillEllipse(x-1,y-1,4,4,0x3186);}
  if(catType==5||catType==9){kitty.fillEllipse(x+9,y-12,9,8,catType==5?0x6328:0x9C71);kitty.fillTriangle(x-1,y-17,x-1,y-28,x+8,y-21,0x6328);kitty.fillTriangle(x+11,y-21,x+20,y-28,x+20,y-15,0x6328);}
  if(catType==7){for(int k=0;k<5;k++){kitty.drawCircle(x-12+(k%3)*7,y-7+(k/3)*6,2,0x6328);}kitty.drawLine(x+6,y-22,x+8,y-17,0x6328);kitty.drawLine(x+13,y-22,x+11,y-17,0x6328);}
- kitty.fillRoundRect(x-12+step*3,y+2,5,7,2,paw);kitty.fillRoundRect(x+5-step*3,y+2,5,7,2,paw);
- bool blink=(companion&&t>18000&&t<26000)||t%2300>2130; if(blink){kitty.drawFastHLine(x+4,y-10,3,TFT_BLACK);kitty.drawFastHLine(x+12,y-10,3,TFT_BLACK);}else{uint16_t iris=(catType==5||catType==9)?0x5DFF:(catType==8||catType==1)?0x87E8:0xEDE4;kitty.fillCircle(x+4,y-12,3,iris);kitty.fillCircle(x+14,y-12,3,iris);kitty.fillCircle(x+4,y-12,2,TFT_BLACK);kitty.fillCircle(x+14,y-12,2,TFT_BLACK);kitty.drawPixel(x+3,y-13,TFT_WHITE);kitty.drawPixel(x+13,y-13,TFT_WHITE);}
+ kitty.fillRoundRect(x-12+step*3,y+2,lying?10:5,lying?3:7,2,paw);kitty.fillRoundRect(x+5-step*3,y+2,lying?10:5,lying?3:7,2,paw);
+ bool blink=behavior==3||(grooming&&t%700<350)||t%2300>2130; if(blink){kitty.drawFastHLine(x+4,y-10,3,TFT_BLACK);kitty.drawFastHLine(x+12,y-10,3,TFT_BLACK);}else{uint16_t iris=(catType==5||catType==9)?0x5DFF:catType==10?0xCDE5:(catType==8||catType==1)?0x87E8:0xEDE4;kitty.fillCircle(x+4,y-12,3,iris);kitty.fillCircle(x+14,y-12,3,iris);kitty.fillCircle(x+4,y-12,2,TFT_BLACK);kitty.fillCircle(x+14,y-12,2,TFT_BLACK);kitty.drawPixel(x+3,y-13,TFT_WHITE);kitty.drawPixel(x+13,y-13,TFT_WHITE);}
  uint16_t whisker=(catType==2||catType==3||catType==5||catType==6)?0xDEFB:0x632C;
  kitty.drawLine(x+2,y-7,x-8,y-10,whisker);kitty.drawLine(x+2,y-5,x-8,y-4,whisker);kitty.drawLine(x+2,y-3,x-6,y+1,whisker);
  kitty.drawLine(x+16,y-7,x+26,y-10,whisker);kitty.drawLine(x+16,y-5,x+26,y-4,whisker);kitty.drawLine(x+16,y-3,x+24,y+1,whisker);
  kitty.fillTriangle(x+7,y-8,x+11,y-8,x+9,y-6,0xFBB5);
  kitty.drawLine(x+9,y-6,x+7,y-4,0x632C);kitty.drawLine(x+9,y-6,x+11,y-4,0x632C);
+ if(grooming){int lift=(t/220)%3; kitty.drawLine(x+2,y+3,x+8,y-2-lift*3,paw);kitty.fillCircle(x+8,y-2-lift*3,3,paw);if(lift==2)kitty.fillEllipse(x+9,y-4,2,3,0xFBB5);}
+ if(meow && t%3500<1700){kitty.fillCircle(x+9,y-4,2,TFT_BLACK);}
  float scale=1.0f+(companion?(255-uiFade)/255.0f:0.0f);
  int centerY=companion?68+(255-uiFade)*65/255:105;
  for(int yy=0;yy<int(48*scale);yy++)for(int xx=0;xx<int(64*scale);xx++){
   uint16_t p=kitty.readPixel(int(xx/scale),int(yy/scale));
   if(p)canvas.drawPixel(screenX-int(32*scale)+xx,centerY-int(35*scale)+yy,p);
  }
+ if(meow && t%3500<1700){int bx=screenX-23, by=centerY-int(35*scale)-19; if(bx<2)bx=2;if(bx>87)bx=87;canvas.fillRoundRect(bx,by,46,17,5,TFT_WHITE);canvas.fillTriangle(bx+25,by+15,bx+32,by+15,bx+29,by+21,TFT_WHITE);canvas.setFont(&fonts::FreeSans9pt7b);canvas.setTextDatum(middle_center);canvas.setTextColor(TFT_BLACK);canvas.drawString("Meow!",bx+23,by+8);}
+
 }
 
 void screen(int seconds=0) {
@@ -141,13 +147,13 @@ void loop(){
  }else {
  uint32_t now=millis();
  if(KITTY_MODE && now-lastActivity>=120000){
-  if(!companion){companion=true;catActive=true;catStart=now;do{catType=random(10);}while(catType==previousCat);previousCat=catType;}
+  if(!companion){companion=true;catActive=true;catStart=now;do{catType=random(11);}while(catType==previousCat);previousCat=catType;}
   uiFade=255-min(uint32_t(255),(now-lastActivity-120000)*255/3000);
-  if(now-catStart>=90000){catStart=now;do{catType=random(10);}while(catType==previousCat);previousCat=catType;}
+  if(now-catStart>=90000){catStart=now;do{catType=random(11);}while(catType==previousCat);previousCat=catType;}
   if(now-lastFrame>=150){lastFrame=now;screen();}
   delay(5);return;
  }
- if(KITTY_MODE && !catActive && int32_t(now-nextCat)>=0){do{catType=random(10);}while(catType==previousCat);previousCat=catType;catActive=true;catStart=now;lastFrame=0;}
+ if(KITTY_MODE && !catActive && int32_t(now-nextCat)>=0){do{catType=random(11);}while(catType==previousCat);previousCat=catType;catActive=true;catStart=now;lastFrame=0;}
  if(catActive && now-catStart>=12200){scheduleCat();screen();}
  else if(catActive && now-lastFrame>=100){lastFrame=now;screen();}
  else if(!catActive && now-lastBattery>=15000)screen();
