@@ -16,12 +16,15 @@ void drawCat(){
  const uint16_t coats[]={0xF5A4,0xAD55,0xFFFF,0x52AA,0xD5B0,0xB39F};
  uint16_t coat=coats[catType]; uint16_t patch=catType==4?0xA341:catType==2?0xAD55:0x632C;
  canvas.drawLine(x-12,y-4,x-21,y-9-(int(t/250)%3),coat);canvas.drawLine(x-12,y-3,x-21,y-8-(int(t/250)%3),coat);
- canvas.fillEllipse(x-4,y-3,13,8,coat);canvas.fillCircle(x+9,y-10,9,coat);
- canvas.fillTriangle(x+1,y-14,x+2,y-23,x+8,y-17,coat);canvas.fillTriangle(x+11,y-17,x+17,y-23,x+18,y-12,coat);
+ canvas.fillEllipse(x-4,y-3,13,8,coat);canvas.fillCircle(x+9,y-12,12,coat);
+ canvas.fillTriangle(x-1,y-17,x-1,y-28,x+8,y-21,coat);canvas.fillTriangle(x+11,y-21,x+20,y-28,x+20,y-15,coat);
+ canvas.fillTriangle(x+1,y-20,x+1,y-25,x+5,y-21,0xFBB5);canvas.fillTriangle(x+15,y-21,x+18,y-25,x+18,y-20,0xFBB5);
  if(catType==0||catType==4||catType==2){canvas.fillEllipse(x-6,y-5,4,5,patch);canvas.fillCircle(x+5,y-14,3,patch);}
  canvas.fillRoundRect(x-12+step*3,y+2,5,7,2,coat);canvas.fillRoundRect(x+5-step*3,y+2,5,7,2,coat);
- bool blink=t%2300>2130; if(blink){canvas.drawFastHLine(x+4,y-10,3,TFT_BLACK);canvas.drawFastHLine(x+12,y-10,3,TFT_BLACK);}else{canvas.fillCircle(x+5,y-10,1,TFT_BLACK);canvas.fillCircle(x+13,y-10,1,TFT_BLACK);}
- canvas.drawPixel(x+9,y-6,0xFBB5);
+ bool blink=t%2300>2130; if(blink){canvas.drawFastHLine(x+4,y-10,3,TFT_BLACK);canvas.drawFastHLine(x+12,y-10,3,TFT_BLACK);}else{canvas.fillCircle(x+4,y-12,3,TFT_BLACK);canvas.fillCircle(x+14,y-12,3,TFT_BLACK);canvas.drawPixel(x+3,y-13,TFT_WHITE);canvas.drawPixel(x+13,y-13,TFT_WHITE);}
+ canvas.fillEllipse(x+1,y-7,3,2,0xFBB5);canvas.fillEllipse(x+17,y-7,3,2,0xFBB5);
+ canvas.fillTriangle(x+7,y-8,x+11,y-8,x+9,y-6,0xFBB5);
+ canvas.drawLine(x+9,y-6,x+7,y-4,0x632C);canvas.drawLine(x+9,y-6,x+11,y-4,0x632C);
 }
 
 M5Canvas canvas(&M5.Display);
