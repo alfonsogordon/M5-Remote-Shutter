@@ -5,20 +5,49 @@ constexpr rmt_channel_t CH = RMT_CHANNEL_0;
 uint32_t shots=0, deadline=0, lastBattery=0;
 bool irReady=false, counting=false;
 int shown=-1;
+uint32_t nextCat=0, catStart=0, lastFrame=0;
+int catType=0, previousCat=-1;
+bool catActive=false;
+M5Canvas digits(&M5.Display);
+void scheduleCat(){catActive=false;nextCat=millis()+random(45000,180001);}
+void drawCat(){
+ uint32_t t=millis()-catStart; int x=t<2200?-28+int(t*95/2200):t<10000?67:67+int((t-10000)*95/2200);
+ bool walking=t<2200||t>=10000; int y=68; int step=walking?int(t/140)%2:0;
+ const uint16_t coats[]={0xF5A4,0xAD55,0xFFFF,0x52AA,0xD5B0,0xB39F};
+ uint16_t coat=coats[catType]; uint16_t patch=catType==4?0xA341:catType==2?0xAD55:0x632C;
+ canvas.drawLine(x-12,y-4,x-21,y-9-(int(t/250)%3),coat);canvas.drawLine(x-12,y-3,x-21,y-8-(int(t/250)%3),coat);
+ canvas.fillEllipse(x-4,y-3,13,8,coat);canvas.fillCircle(x+9,y-10,9,coat);
+ canvas.fillTriangle(x+1,y-14,x+2,y-23,x+8,y-17,coat);canvas.fillTriangle(x+11,y-17,x+17,y-23,x+18,y-12,coat);
+ if(catType==0||catType==4||catType==2){canvas.fillEllipse(x-6,y-5,4,5,patch);canvas.fillCircle(x+5,y-14,3,patch);}
+ canvas.fillRoundRect(x-12+step*3,y+2,5,7,2,coat);canvas.fillRoundRect(x+5-step*3,y+2,5,7,2,coat);
+ bool blink=t%2300>2130; if(blink){canvas.drawFastHLine(x+4,y-10,3,TFT_BLACK);canvas.drawFastHLine(x+12,y-10,3,TFT_BLACK);}else{canvas.fillCircle(x+5,y-10,1,TFT_BLACK);canvas.fillCircle(x+13,y-10,1,TFT_BLACK);}
+ canvas.drawPixel(x+9,y-6,0xFBB5);
+}
+
 M5Canvas canvas(&M5.Display);
 void screen(int seconds=0) {
  canvas.fillScreen(TFT_BLACK);
  canvas.setTextDatum(middle_center);
  canvas.setTextColor(0xBDF7);
  canvas.setFont(&fonts::FreeSans9pt7b);
- canvas.drawString("REMOTE",67,24);
- canvas.drawFastHLine(24,43,87,0x4208);
+
  canvas.setTextColor(TFT_WHITE);
  canvas.setFont(&fonts::FreeSansBold24pt7b);
  String number=String(seconds?uint32_t(seconds):shots);
  if(number.length()>4) canvas.setFont(&fonts::FreeSansBold12pt7b);
  else if(number.length()>2) canvas.setFont(&fonts::FreeSansBold18pt7b);
- canvas.drawString(number,67,111);
+ digits.fillScreen(TFT_BLACK);
+ digits.setTextDatum(middle_center);
+ digits.setTextColor(TFT_WHITE);
+ if(number.length()>4) digits.setFont(&fonts::FreeSansBold12pt7b);
+ else if(number.length()>2) digits.setFont(&fonts::FreeSansBold18pt7b);
+ else digits.setFont(&fonts::FreeSansBold24pt7b);
+ digits.drawString(number,67,35);
+ for(int y=0;y<70;y++){
+  uint16_t color=canvas.color565(224-y*100/69,190-y*130/69,255-y*20/69);
+  for(int x=0;x<135;x++)if(digits.readPixel(x,y)!=TFT_BLACK)canvas.drawPixel(x,y+76,color);
+ }
+ if(catActive&&!seconds)drawCat();
  canvas.setFont(&fonts::FreeSans9pt7b);
  canvas.setTextColor(0xBDF7);
  canvas.drawString(!irReady?"IR ERROR":seconds?"SECONDS":"CLICKS",67,151);
@@ -45,6 +74,8 @@ void setup(){
  M5.Display.setRotation(0);
  canvas.setColorDepth(16);
  canvas.createSprite(135,240);
+ digits.setColorDepth(16); digits.createSprite(135,70);
+ randomSeed(esp_random()); scheduleCat();
  rmt_config_t c=RMT_DEFAULT_CONFIG_TX(IR,CH);
  c.clk_div=80;
  c.tx_config.carrier_en=true;
@@ -57,14 +88,20 @@ void setup(){
 }
 void loop(){
  M5.update();
- if(M5.BtnA.wasPressed()){ counting=false; shoot(); }
+ if(M5.BtnA.wasPressed()){ counting=false; scheduleCat(); shoot(); }
  else if(M5.BtnB.wasPressed() && irReady && !counting){
-  counting=true; deadline=millis()+2000; shown=2; screen(2);
+  scheduleCat(); counting=true; deadline=millis()+2000; shown=2; screen(2);
  }
  if(counting){
   int32_t remaining=int32_t(deadline-millis());
   if(remaining<=0){counting=false;shoot();}
   else {int seconds=(remaining+999)/1000;if(seconds!=shown){shown=seconds;screen(seconds);}}
- }else if(millis()-lastBattery>=15000)screen();
+ }else {
+ uint32_t now=millis();
+ if(!catActive && int32_t(now-nextCat)>=0){do{catType=random(6);}while(catType==previousCat);previousCat=catType;catActive=true;catStart=now;lastFrame=0;}
+ if(catActive && now-catStart>=12200){scheduleCat();screen();}
+ else if(catActive && now-lastFrame>=100){lastFrame=now;screen();}
+ else if(!catActive && now-lastBattery>=15000)screen();
+ }
  delay(5);
 }
