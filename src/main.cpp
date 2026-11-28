@@ -24,8 +24,15 @@ struct Guest {uint32_t start=0, duration=0, next=0; int type=0; int x=67,y=133; 
 Guest guests[3];
 uint32_t mouseNext=0, mouseStart=0; bool mouseChase=false;
 void updateMouse(uint32_t now){if(mouseChase&&now-mouseStart>=12000){mouseChase=false;mouseNext=now+random(240000,600001);}if(!mouseChase&&int32_t(now-mouseNext)>=0){mouseChase=true;mouseStart=now;}}
-int mouseX(uint32_t t){int p=t%4000;return p<2000?-12+p*159/2000:147-(p-2000)*159/2000;}
-void drawMouse(){uint32_t t=millis()-mouseStart;int x=mouseX(t),y=112+int(t/4000)*12;int d=t%4000<2000?1:-1;canvas.drawLine(x-d*5,y,x-d*12,y-3,0xAD55);canvas.fillEllipse(x,y,6,4,0xAD55);canvas.fillCircle(x+d*5,y-2,3,0xBDF7);canvas.fillCircle(x+d*3,y-5,2,0xFBB5);canvas.drawPixel(x+d*6,y-3,TFT_BLACK);}
+struct MousePoint {int x,y;};
+MousePoint mousePosition(int32_t t){
+ const MousePoint route[]={{-15,40},{105,45},{25,105},{110,180},{20,210},{15,75},{115,115},{55,25},{150,205}};
+ if(t<0)return {-15+t/12,40};
+ if(t>=12000)return {150+(t-12000)/12,205};
+ int segment=t/1500, part=t%1500;
+ return {route[segment].x+(route[segment+1].x-route[segment].x)*part/1500,route[segment].y+(route[segment+1].y-route[segment].y)*part/1500};
+}
+void drawMouse(){int32_t t=millis()-mouseStart;auto p=mousePosition(t);auto q=mousePosition(t+80);int x=p.x,y=p.y,d=q.x>=x?1:-1;canvas.drawLine(x-d*5,y,x-d*12,y-3,0xAD55);canvas.fillEllipse(x,y,6,4,0xAD55);canvas.fillCircle(x+d*5,y-2,3,0xBDF7);canvas.fillCircle(x+d*3,y-5,2,0xFBB5);canvas.drawPixel(x+d*6,y-3,TFT_BLACK);}
 
 void resetGuests(uint32_t now){mouseChase=false;mouseNext=now+random(240000,600001);for(int i=0;i<3;i++){guests[i]=Guest();guests[i].next=now+(i==0?0:random(8000*i,18000*i));}}
 void updateGuests(uint32_t now){for(int i=0;i<3;i++){auto &g=guests[i];if(g.active&&now-g.start>=g.duration){g.active=false;g.next=now+random(3000,18000);}if(!g.active&&int32_t(now-g.next)>=0){g.active=true;g.start=now;g.duration=random(25000,65000);g.scale=random(95,181)/100.0f; if(i==0){g.scale=random(150,201)/100.0f;} int best=-1; for(int k=0;k<24;k++){int px=random(38,91),py=random(57,221);int score=240;for(int j=0;j<3;j++)if(j!=i&&guests[j].active){int dist=abs(py-guests[j].y)+abs(px-guests[j].x)/2;if(dist<score)score=dist;}if(score>best){best=score;g.x=px;g.y=py;}if(score>=80)break;}bool duplicate;do{g.type=random(11);duplicate=false;for(int j=0;j<3;j++)if(j!=i&&guests[j].active&&guests[j].type==g.type)duplicate=true;}while(duplicate);}}}
@@ -63,7 +70,7 @@ void drawCat(int catType, uint32_t catStart, int lane=-1, uint32_t duration=1220
  float scale=lane>=0?1.0f+(groupScale-1.0f)*(255-uiFade)/255.0f:0.85f+0.05f*(catType%7);
  int centerY=lane>=0?guests[lane].y:54;
  bool flip=false;
- if(lane>=0&&mouseChase){uint32_t mt=millis()-mouseStart;int d=mt%4000<2000?1:-1;screenX=mouseX(mt)-d*(43+lane*30);centerY=112+int(mt/4000)*12+lane*17+10;scale=0.85f;flip=d<0;}
+ if(lane>=0&&mouseChase){int32_t mt=int32_t(millis()-mouseStart)-700-lane*450;auto p=mousePosition(mt);auto q=mousePosition(mt+80);screenX=p.x;centerY=p.y+12;scale=0.85f;flip=q.x<p.x;}
  for(int yy=0;yy<int(48*scale);yy++)for(int xx=0;xx<int(64*scale);xx++){
   uint16_t p=kitty.readPixel(flip?63-int(xx/scale):int(xx/scale),int(yy/scale));
   if(p)canvas.drawPixel(screenX-int(32*scale)+xx,centerY-int(35*scale)+yy,p);
